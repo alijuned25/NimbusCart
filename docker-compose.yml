@@ -1,0 +1,61 @@
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: nimbuscart-mysql-compose
+
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: nimbuscart
+      MYSQL_USER: nimbus
+      MYSQL_PASSWORD: nimbus123
+
+    ports:
+      - "3307:3306"
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "nimbus", "-pnimbus123"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+  api:
+    build:
+      context: ./app/api
+
+    container_name: nimbuscart-api
+
+    ports:
+      - "5000:5000"
+
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: nimbus
+      DB_PASSWORD: nimbus123
+      DB_NAME: nimbuscart
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+
+  frontend:
+    build:
+      context: ./app/frontend
+
+    container_name: nimbuscart-frontend
+
+    ports:
+      - "8080:80"
+
+    depends_on:
+      - api
+
+
+volumes:
+  mysql_data:
